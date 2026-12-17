@@ -143,10 +143,17 @@ export async function createStudioApp(
     }
 
     if (config.trustTailscaleHeaders) {
-      const tsLogin = req.header('Tailscale-User-Login');
-      if (tsLogin) {
-        const found = store.findUserByTailscaleLogin(tsLogin);
-        if (found && !found.disabled) return found;
+      const remoteAddr = req.socket.remoteAddress ?? '';
+      const isLoopback =
+        remoteAddr === '127.0.0.1' ||
+        remoteAddr === '::1' ||
+        remoteAddr === '::ffff:127.0.0.1';
+      if (isLoopback) {
+        const tsLogin = req.header('Tailscale-User-Login');
+        if (tsLogin) {
+          const found = store.findUserByTailscaleLogin(tsLogin);
+          if (found && !found.disabled) return found;
+        }
       }
     }
     return undefined;

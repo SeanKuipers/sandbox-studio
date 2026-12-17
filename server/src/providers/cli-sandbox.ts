@@ -103,6 +103,10 @@ export class CliSandboxDriver implements AiDriver {
       `${input.projectDir}:/workspace:rw`,
       '-v',
       'sandbox-studio-cli-auth:/home/sandbox/.auth:rw',
+      '-e',
+      'CLAUDE_CONFIG_DIR=/home/sandbox/.auth/claude',
+      '-e',
+      'CODEX_HOME=/home/sandbox/.auth/codex',
     ];
 
     if (this.config.sandboxDockerNetwork) {

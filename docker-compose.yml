@@ -51,16 +51,21 @@ services:
       # ONLY guest workspaces and dedicated sandbox state are mounted — never host $HOME!
       - ./workspaces:/workspaces:rw
       - sandbox_t3_state:/sandbox-t3:rw
+      - sandbox_t3_home:/home/sandbox:rw
       # Mount your host T3 binary read-only (set HOST_T3_BIN=/path/to/t3 in .env)
       - ${HOST_T3_BIN:-/usr/local/bin/t3}:/usr/local/bin/t3:ro
     command: ["t3", "serve", "--base-dir", "/sandbox-t3", "--host", "127.0.0.1", "--no-browser"]
     networks:
-      - sandbox-studio-net
+      - sandbox-runners-net
 
 volumes:
   sandbox_t3_state:
+  sandbox_t3_home:
 
 networks:
   sandbox-studio-net:
     name: sandbox-studio-net
+    driver: bridge
+  sandbox-runners-net:
+    name: sandbox-runners-net
     driver: bridge
