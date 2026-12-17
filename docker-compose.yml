@@ -1,0 +1,66 @@
+services:
+  studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sandbox-studio
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4173
+      - DATA_DIR=/app/data
+      - WORKSPACES_DIR=/app/workspaces
+    ports:
+      # Bind ONLY to localhost! Expose safely over HTTPS with `tailscale serve`.
+      - "127.0.0.1:${PORT:-4173}:4173"
+    volumes:
+      - ./data:/app/data
+      - ./workspaces:/app/workspaces
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - sandbox-studio-net
+
+  # Optional isolated T3 Code sandbox container (`docker compose --profile t3 up -d`)
+  # Mount your host `t3` binary read-only via HOST_T3_BIN in .env so guests can
+  # use all T3 providers while remaining completely isolated from the host OS.
+  sandbox-t3:
+    profiles: ["t3"]
+    build:
+      context: .
+      dockerfile: Dockerfile.sandbox
+    image: sandbox-studio-runner:latest
+    container_name: sandbox-studio-t3
+    restart: unless-stopped
+    user: "1001:1001"
+    read_only: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 2g
+    cpus: 2.0
+    environment:
+      - T3CODE_HOME=/sandbox-t3
+    volumes:
+      # ONLY guest workspaces and dedicated sandbox state are mounted — never host $HOME!
+      - ./workspaces:/workspaces:rw
+      - sandbox_t3_state:/sandbox-t3:rw
+      # Mount your host T3 binary read-only (set HOST_T3_BIN=/path/to/t3 in .env)
+      - ${HOST_T3_BIN:-/usr/local/bin/t3}:/usr/local/bin/t3:ro
+    command: ["t3", "serve", "--base-dir", "/sandbox-t3", "--host", "127.0.0.1", "--no-browser"]
+    networks:
+      - sandbox-studio-net
+
+volumes:
+  sandbox_t3_state:
+
+networks:
+  sandbox-studio-net:
+    name: sandbox-studio-net
+    driver: bridge
